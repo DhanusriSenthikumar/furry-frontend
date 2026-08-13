@@ -26,11 +26,28 @@ export default function AdminDashboardPage() {
     api
       .get<AdminStats>("/admin/stats")
       .then(setStats)
-      .catch(() => setError("Could not load stats. Is MONGODB_URI configured on the backend?"));
+      // Staff-facing, so this can say more than the storefront would — but a
+      // shop manager is not the person who configures a database, so it points
+      // at who to tell rather than at what to set.
+      .catch(() => setError("We couldn't load your dashboard figures just now."));
   }, []);
 
   if (error) {
-    return <p className="text-sm text-red-600">{error}</p>;
+    return (
+      <div className="rounded-xl border border-dashed border-zinc-300 py-16 text-center dark:border-zinc-700">
+        <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">{error}</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+          Everything else in the admin area still works. If this keeps happening, let your technical contact know.
+        </p>
+        <button
+          type="button"
+          onClick={() => window.location.reload()}
+          className="mt-5 rounded-full bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700"
+        >
+          Try again
+        </button>
+      </div>
+    );
   }
 
   if (!stats) {

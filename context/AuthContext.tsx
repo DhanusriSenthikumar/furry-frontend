@@ -8,7 +8,8 @@ type AuthContextValue = {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (name: string, email: string, password: string) => Promise<void>;
+  /** `referralCode` is optional and ignored server-side if it doesn't resolve. */
+  signup: (name: string, email: string, password: string, referralCode?: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
 };
@@ -42,8 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(me);
   }, []);
 
-  const signup = useCallback(async (name: string, email: string, password: string) => {
-    const me = await api.post<User>("/auth/signup", { name, email, password });
+  const signup = useCallback(async (name: string, email: string, password: string, referralCode?: string) => {
+    const me = await api.post<User>("/auth/signup", {
+      name,
+      email,
+      password,
+      referral_code: referralCode || null,
+    });
     setUser(me);
   }, []);
 

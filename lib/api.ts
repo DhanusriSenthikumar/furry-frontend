@@ -1,4 +1,9 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Requests from the browser carry the session cookie, so they go through the
+// same-origin rewrite in next.config.ts (see the note there) rather than
+// straight to the API. On the server there is no origin to be same as, and no
+// cookie to preserve, so the API is called directly.
+const API_URL =
+  typeof window === "undefined" ? (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000") : "/api/backend";
 
 export class ApiError extends Error {
   status: number;

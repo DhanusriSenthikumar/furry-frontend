@@ -84,11 +84,14 @@ export default function PaymentStep({ orderId }: { orderId: string }) {
         ))}
       </div>
 
+      {/* A card gateway that isn't accepting payments is the store's problem,
+          not the customer's — so this names the one thing they can act on
+          rather than explaining what is misconfigured behind it. */}
       {error && (
         <p className="text-sm text-red-600">
           {error}
           {(selected === "stripe" || selected === "razorpay") &&
-            " — this gateway needs API keys configured on the backend. Try Cash on Delivery instead."}
+            " — card payment is unavailable right now. You can pay with Cash on Delivery instead."}
         </p>
       )}
       {info && <p className="text-sm text-zinc-700 dark:text-zinc-300">{info}</p>}

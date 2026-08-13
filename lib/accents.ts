@@ -27,6 +27,8 @@ type AccentClasses = {
   soft: string;
   /** Border colour for a checked facet box. */
   checked: string;
+  /** Solid fill for a small count badge sitting on a light surface. */
+  badge: string;
 };
 
 export const ACCENTS: Record<Accent, AccentClasses> = {
@@ -41,6 +43,7 @@ export const ACCENTS: Record<Accent, AccentClasses> = {
     button: "bg-amber-600 text-white hover:bg-amber-700",
     soft: "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200",
     checked: "border-amber-600 bg-amber-600 text-white",
+    badge: "bg-amber-600",
   },
   emerald: {
     text: "text-emerald-700 dark:text-emerald-400",
@@ -53,5 +56,6 @@ export const ACCENTS: Record<Accent, AccentClasses> = {
     button: "bg-emerald-600 text-white hover:bg-emerald-700",
     soft: "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300",
     checked: "border-emerald-600 bg-emerald-600 text-white",
+    badge: "bg-emerald-600",
   },
 };

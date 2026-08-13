@@ -86,6 +86,9 @@ export type User = {
   email: string;
   is_admin: boolean;
   is_active: boolean;
+  /** Carried on the session so chrome can show a balance without a second call. */
+  loyalty_points: number;
+  loyalty_tier: LoyaltyTier;
 };
 
 export type Address = {
@@ -221,9 +224,15 @@ export type Order = {
   coupon_code: string | null;
   shipping_fee: number;
   tax: number;
+  /** Points spent, in money. Comes off after tax and shipping — points are tender. */
+  rewards_discount: number;
+  redeem_points: number;
   total: number;
   status: OrderStatus;
   status_history: StatusHistoryEntry[];
+  /** "subscription" for a repeat delivery, empty for a normal basket. */
+  source: string;
+  subscription_id: string | null;
   can_cancel: boolean;
   /** Null until the parcel is handed to a carrier. */
   shipment: Shipment | null;
@@ -297,9 +306,12 @@ export type OrderQuote = {
   discount: number;
   shipping_fee: number;
   tax: number;
+  rewards_discount: number;
   total: number;
   coupon_code: string | null;
   coupon_error: string | null;
+  /** What the server would actually take — a request over the cap is clamped. */
+  redeem_points: number;
   free_shipping_threshold: number;
   amount_to_free_shipping: number;
 };
@@ -369,6 +381,262 @@ export type TopProduct = {
   product_id: string;
   name: string;
   units_sold: number;
+};
+
+/* ---------------------------------------------------------------------- *
+ * Loyalty
+ * ---------------------------------------------------------------------- */
+
+export type LoyaltyTier = "bronze" | "silver" | "gold" | "platinum";
+
+export type LoyaltyKind =
+  | "earned"
+  | "redeemed"
+  | "reversed"
+  | "refunded"
+  | "referral"
+  | "adjustment";
+
+/** One movement of the balance. Positive came in, negative went out. */
+export type LoyaltyEntry = {
+  id: string;
+  points: number;
+  kind: LoyaltyKind;
+  reason: string;
+  order_id: string | null;
+  created_at: string;
+};
+
+export type TierStanding = {
+  tier: LoyaltyTier;
+  label: string;
+  multiplier: number;
+  lifetime_points: number;
+  /** Null at the top tier — there is nothing left to climb towards. */
+  next_tier: LoyaltyTier | null;
+  next_tier_label: string | null;
+  points_to_next_tier: number;
+  progress_percent: number;
+};
+
+export type LoyaltySummary = {
+  enabled: boolean;
+  balance: number;
+  balance_value: number;
+  standing: TierStanding;
+  /** Rate card from the server, so no surface can quote a rate checkout won't honour. */
+  points_per_currency: number;
+  points_per_redeemed_currency: number;
+  min_redemption: number;
+  max_redemption_percent: number;
+  recent: LoyaltyEntry[];
+};
+
+export type RedemptionPreview = {
+  balance: number;
+  max_points: number;
+  max_value: number;
+  min_redemption: number;
+  eligible: boolean;
+  reason: string;
+};
+
+/* ---------------------------------------------------------------------- *
+ * Referrals
+ * ---------------------------------------------------------------------- */
+
+export type ReferralStatus = "pending" | "rewarded" | "void";
+
+export type ReferralInvite = {
+  id: string;
+  referee_name: string;
+  /** Masked server-side — a referrer is owed progress, not a contact list. */
+  referee_email: string;
+  status: ReferralStatus;
+  points_earned: number;
+  created_at: string;
+  rewarded_at: string | null;
+};
+
+export type ReferralSummary = {
+  enabled: boolean;
+  code: string;
+  share_url: string;
+  referrer_points: number;
+  referee_points: number;
+  invited: number;
+  pending: number;
+  rewarded: number;
+  points_earned: number;
+  invites: ReferralInvite[];
+};
+
+export type ReferralCodeCheck = {
+  code: string;
+  valid: boolean;
+  referrer_name: string;
+  referee_points: number;
+  reason: string;
+};
+
+/* ---------------------------------------------------------------------- *
+ * Subscriptions
+ * ---------------------------------------------------------------------- */
+
+export type SubscriptionStatus = "active" | "paused" | "cancelled";
+
+export type Subscription = {
+  id: string;
+  user_id: string;
+  product_id: string;
+  product_name: string;
+  product_slug: string;
+  product_image: string;
+  /** Today's catalogue price — a running plan follows the shelf, not its signup price. */
+  unit_price: number;
+  quantity: number;
+  interval_days: number;
+  discount_percent: number;
+  estimated_total: number;
+  status: SubscriptionStatus;
+  next_delivery_at: string | null;
+  shipping_address: ShippingAddress;
+  orders_placed: number;
+  last_order_id: string | null;
+  last_ordered_at: string | null;
+  /** Why the last run couldn't deliver. Cleared by the next success. */
+  last_error: string;
+  in_stock: boolean;
+  created_at: string;
+};
+
+export type SubscriptionInterval = { days: number; label: string };
+
+export type SubscriptionOffer = {
+  enabled: boolean;
+  product_id: string;
+  discount_percent: number;
+  unit_price: number;
+  subscription_price: number;
+  saving_per_delivery: number;
+  min_interval_days: number;
+  max_interval_days: number;
+  intervals: SubscriptionInterval[];
+  subscribed: boolean;
+  subscription_id: string | null;
+};
+
+export type SubscriptionRun = {
+  claimed: number;
+  ordered: number;
+  skipped: number;
+  failed: number;
+  paused: number;
+  released_stale: number;
+  details: string[];
+};
+
+export type SubscriptionStats = {
+  active: number;
+  paused: number;
+  cancelled: number;
+  due_now: number;
+};
+
+/* ---------------------------------------------------------------------- *
+ * Support
+ * ---------------------------------------------------------------------- */
+
+export type TicketStatus = "open" | "pending" | "resolved" | "closed";
+export type TicketCategory = "order" | "delivery" | "refund" | "product" | "account" | "other";
+export type TicketPriority = "low" | "normal" | "high" | "urgent";
+
+export type TicketMessage = {
+  id: string;
+  author_name: string;
+  /** Decided server-side from the session — the browser never says who is staff. */
+  is_staff: boolean;
+  body: string;
+  created_at: string;
+};
+
+export type Ticket = {
+  id: string;
+  user_id: string;
+  user_name: string;
+  user_email: string;
+  subject: string;
+  category: TicketCategory;
+  status: TicketStatus;
+  priority: TicketPriority;
+  order_id: string | null;
+  assigned_to: string;
+  messages: TicketMessage[];
+  /** Who owes the next reply: "staff", "customer", or "nobody". */
+  awaiting: string;
+  customer_unread: boolean;
+  created_at: string;
+  last_message_at: string;
+};
+
+export type TicketSummary = {
+  id: string;
+  user_id: string;
+  user_name: string;
+  subject: string;
+  category: TicketCategory;
+  status: TicketStatus;
+  priority: TicketPriority;
+  assigned_to: string;
+  awaiting: string;
+  customer_unread: boolean;
+  message_count: number;
+  preview: string;
+  created_at: string;
+  last_message_at: string;
+};
+
+export type SupportStats = {
+  open: number;
+  pending: number;
+  resolved: number;
+  closed: number;
+  awaiting_staff: number;
+  oldest_waiting: string | null;
+};
+
+/* ---------------------------------------------------------------------- *
+ * Notifications
+ * ---------------------------------------------------------------------- */
+
+export type NotificationKind =
+  | "order"
+  | "shipment"
+  | "return"
+  | "refund"
+  | "question"
+  | "stock"
+  | "reward"
+  | "referral"
+  | "subscription"
+  | "support"
+  | "system";
+
+export type Notification = {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  /** Frontend path to open. Empty when purely informational. */
+  link: string;
+  read: boolean;
+  created_at: string;
+};
+
+/** Feed and badge in one response, so they can never disagree. */
+export type NotificationFeed = {
+  items: Notification[];
+  unread: number;
 };
 
 export type AdminStats = {

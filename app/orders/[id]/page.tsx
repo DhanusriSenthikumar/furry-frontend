@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { api, ApiError } from "@/lib/api";
+import { formatDateTime } from "@/lib/dates";
 import PriceTag from "@/components/PriceTag";
+import ListSkeleton from "@/components/ListSkeleton";
+import OrderStatusBadge from "@/components/OrderStatusBadge";
 import OrderStatusTimeline from "@/components/OrderStatusTimeline";
 import OrderTotals from "@/components/OrderTotals";
 import ShipmentTracker from "@/components/ShipmentTracker";
@@ -60,7 +63,7 @@ export default function OrderDetailPage() {
   }
 
   if (!order) {
-    return <div className="px-4 py-16 text-center text-zinc-500 dark:text-zinc-400">Loading…</div>;
+    return <ListSkeleton rows={2} maxWidth="max-w-2xl" />;
   }
 
   return (
@@ -69,9 +72,13 @@ export default function OrderDetailPage() {
         ← Back to orders
       </Link>
 
-      <h1 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-zinc-50">Order #{order.id.slice(-8)}</h1>
-      <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Placed {new Date(order.created_at).toLocaleString()} · Status: {order.status.replace(/_/g, " ")}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Order #{order.id.slice(-8)}</h1>
+        <OrderStatusBadge status={order.status} />
+      </div>
+      <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+        Placed {formatDateTime(order.created_at)}
+        {order.source === "subscription" && " · Subscription delivery"}
       </p>
 
       <div className="mt-6 flex flex-col gap-3 rounded-xl border border-zinc-200 p-6 dark:border-zinc-800">

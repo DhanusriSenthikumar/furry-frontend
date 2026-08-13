@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useWishlist } from "@/context/WishlistContext";
 import ProductCard from "@/components/ProductCard";
+import PageHeader from "@/components/PageHeader";
+import EmptyState from "@/components/EmptyState";
+import { HeartIcon } from "@/components/icons";
 
 export default function WishlistPage() {
   const { user, loading: authLoading } = useAuth();
@@ -19,22 +21,45 @@ export default function WishlistPage() {
   }, [authLoading, user, router]);
 
   if (authLoading || !user || wishlistLoading) {
-    return <div className="px-4 py-16 text-center text-zinc-500 dark:text-zinc-400">Loading…</div>;
+    // Card-shaped rather than the list skeleton, since this page is a grid.
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6" aria-busy="true">
+        <span className="sr-only">Loading…</span>
+        <div className="h-9 w-52 animate-pulse rounded-lg bg-zinc-100 dark:bg-zinc-800" />
+        <div className="mt-2 h-4 w-64 animate-pulse rounded bg-zinc-100 dark:bg-zinc-800" />
+        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-72 animate-pulse rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
+          ))}
+        </div>
+      </div>
+    );
   }
 
+  const inStock = items.filter((product) => product.stock > 0).length;
+
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">Your Wishlist</h1>
+    <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
+      <PageHeader
+        title="Wishlist"
+        subtitle={
+          items.length > 0
+            ? `${items.length} saved${inStock < items.length ? ` · ${inStock} in stock right now` : ""}`
+            : undefined
+        }
+        backHref="/account"
+      />
 
       {items.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center gap-4 text-center">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Your wishlist is empty.</p>
-          <Link href="/products" className="rounded-full bg-amber-600 px-6 py-3 text-sm font-semibold text-white hover:bg-amber-700">
-            Shop products
-          </Link>
-        </div>
+        <EmptyState
+          icon={<HeartIcon className="h-6 w-6" />}
+          title="Nothing saved yet"
+          body="Tap the heart on any product to keep it here. We'll tell you if something you've saved comes back in stock."
+          actionHref="/products"
+          actionLabel="Browse the shop"
+        />
       ) : (
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {items.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

@@ -4,7 +4,6 @@ import FacetSidebar, { type FacetGroup } from "@/components/FacetSidebar";
 import PriceStockFilter from "@/components/PriceStockFilter";
 import ProductCard from "@/components/ProductCard";
 import SortSelect from "@/components/SortSelect";
-import StoreSearchBar from "@/components/StoreSearchBar";
 import { LeafIcon, PawIcon } from "@/components/icons";
 import type { Category, PetType, Product } from "@/lib/types";
 
@@ -85,7 +84,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     getJson<Category[]>(`/categories?kind=${PRODUCT_KIND}`, []),
     getJson<string[]>(`/products/brands?product_kind=${PRODUCT_KIND}`, []),
     // The unfiltered range, used only for the facet counts and price ceiling.
-    getJson<Product[]>(`/products?product_kind=${PRODUCT_KIND}&page_size=500`, []),
+    // 100 is the API's ceiling — asking for more 422s and leaves every count 0.
+    getJson<Product[]>(`/products?product_kind=${PRODUCT_KIND}&page_size=100`, []),
   ]);
 
   const withParam = (key: string, value?: string) => {
@@ -191,9 +191,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   ].filter((chip): chip is { label: string; href: string } => Boolean(chip.label));
 
   return (
-    <div className="bg-[#F5F2ED] dark:bg-zinc-950">
+    // Desktop runs this page as a locked shell exactly one viewport tall (less
+    // the 64px navbar): nothing here scrolls except the filter rail and the card
+    // grid, each with its own scrollbar. Below lg it is an ordinary flowing page.
+    <div className="bg-[#F5F2ED] lg:flex lg:h-[calc(100dvh-4rem)] lg:flex-col lg:overflow-hidden dark:bg-zinc-950">
       {/* Range strip — the pet shop's own delivery promise, above its header. */}
-      <div className="bg-[#17110D] text-[12px] text-amber-100/80">
+      <div className="bg-[#17110D] text-[12px] text-amber-100/80 lg:shrink-0">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-2 sm:px-6">
           <span>
             Same-day slots on food and litter · <strong className="text-white">Free delivery over $35</strong>
@@ -202,40 +205,41 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      {/* Store header */}
-      <div className="border-b border-amber-100 bg-white dark:border-zinc-800 dark:bg-black">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3.5 sm:px-6">
+      {/* Store header. Search used to own most of this band; it now lives in the
+          navbar, so the row carries identity and result context in one line. */}
+      <div className="border-b border-amber-100 bg-white lg:shrink-0 dark:border-zinc-800 dark:bg-black">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6">
           <span className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-[30px] w-[30px] place-items-center rounded-[9px] bg-amber-600 text-white">
               <PawIcon className="h-4 w-4" />
             </span>
-            <span className="text-[19px] font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">Pet shop</span>
+            <h1 className="text-[19px] font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">Pet shop</h1>
           </span>
 
-          <StoreSearchBar
-            initialQuery={params.q ?? ""}
-            basePath="/products"
-            accent="amber"
-            productKind="pet"
-            placeholder="Search food, treats, toys, grooming…"
-            variant="bar"
-            scopes={categories.map((category) => ({ value: category.id, label: category.name }))}
-            scopeAllLabel="All pet supplies"
-            activeScope={params.category_id ?? ""}
-          />
+          <span className="text-[12.5px] text-zinc-500 dark:text-zinc-400">
+            Showing <strong className="text-zinc-700 dark:text-zinc-200">{products.length}</strong> of{" "}
+            {catalogue.length} pet products
+          </span>
 
-          <Link
-            href="/plants"
-            className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
-          >
-            <LeafIcon className="h-4 w-4" />
-            Shop the plant range
-          </Link>
+          <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span className="flex items-center gap-2">
+              <span className="text-[12.5px] font-bold text-zinc-500 dark:text-zinc-400">Sort by</span>
+              <SortSelect value={params.sort ?? ""} basePath="/products" accent="amber" variant="inline" />
+            </span>
+
+            <Link
+              href="/plants"
+              className="flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-emerald-700 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-300"
+            >
+              <LeafIcon className="h-4 w-4" />
+              Shop the plant range
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Category rail */}
-      <div className="border-b border-amber-100 bg-white dark:border-zinc-800 dark:bg-black">
+      <div className="border-b border-amber-100 bg-white lg:shrink-0 dark:border-zinc-800 dark:bg-black">
         <div className="mx-auto flex max-w-7xl items-center gap-6 overflow-x-auto px-4 text-[13.5px] font-semibold text-zinc-600 dark:text-zinc-400 sm:px-6">
           <Link
             href={withParam("category_id")}
@@ -263,40 +267,26 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
 
-      {/* Results */}
-      <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-6">
-          <aside className="lg:w-[262px] lg:shrink-0">
-            <div className="lg:sticky lg:top-24">
-              <FacetSidebar groups={facetGroups} clearHref="/products" hasFilters={hasFilters} accent="amber">
-                <PriceStockFilter
-                  initialMin={params.min_price ?? ""}
-                  initialMax={params.max_price ?? ""}
-                  initialInStock={params.in_stock === "true"}
-                  basePath="/products"
-                  accent="amber"
-                  sliderMax={priceCeiling}
-                />
-              </FacetSidebar>
-            </div>
+      {/* Results — the only region of the shell that is allowed to scroll. */}
+      <div className="mx-auto w-full max-w-7xl px-4 pb-12 pt-5 sm:px-6 lg:min-h-0 lg:flex-1 lg:pb-5">
+        <div className="flex flex-col gap-5 lg:h-full lg:flex-row lg:items-stretch lg:gap-6">
+          <aside className="lg:h-full lg:w-[262px] lg:min-h-0 lg:shrink-0">
+            <FacetSidebar groups={facetGroups} clearHref="/products" hasFilters={hasFilters} accent="amber">
+              <PriceStockFilter
+                initialMin={params.min_price ?? ""}
+                initialMax={params.max_price ?? ""}
+                initialInStock={params.in_stock === "true"}
+                basePath="/products"
+                accent="amber"
+                sliderMax={priceCeiling}
+              />
+            </FacetSidebar>
           </aside>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-3.5">
-            {/* Toolbar */}
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-              <div className="mr-auto flex flex-col gap-0.5">
-                <h1 className="text-[19px] font-extrabold text-zinc-900 dark:text-zinc-50">Shop pet supplies</h1>
-                <span className="text-[12.5px] text-zinc-500 dark:text-zinc-400">
-                  Showing <strong className="text-zinc-700 dark:text-zinc-200">{products.length}</strong> of{" "}
-                  {catalogue.length} pet products
-                </span>
-              </div>
-              <span className="text-[12.5px] font-bold text-zinc-500 dark:text-zinc-400">Sort by</span>
-              <SortSelect value={params.sort ?? ""} basePath="/products" accent="amber" variant="inline" />
-            </div>
-
+          <div className="flex min-w-0 flex-1 flex-col gap-3.5 lg:h-full lg:min-h-0 lg:overflow-hidden">
+            {/* Applied filters — fixed above the grid's scroll area. */}
             {appliedChips.length > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
                 <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
                   Applied
                 </span>
@@ -314,28 +304,37 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               </div>
             )}
 
-            {products.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-zinc-300 bg-white py-20 text-center dark:border-zinc-700 dark:bg-zinc-900">
-                <p className="text-sm font-medium text-zinc-600 dark:text-zinc-300">No products match your filters</p>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                  Try clearing filters or searching for something else.
-                </p>
-                {hasFilters && (
-                  <Link
-                    href="/products"
-                    className="mt-4 inline-block rounded-full bg-amber-600 px-5 py-2 text-sm font-semibold text-white hover:bg-amber-700"
-                  >
-                    Clear filters
-                  </Link>
-                )}
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 xl:grid-cols-4">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
+            {/* The card grid — its own scroll region, independent of the filters. */}
+            <div className="scrollbar-slim lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+              {products.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-zinc-300 bg-white py-20 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                  {/* Blaming the filters when none are set sends the shopper
+                      looking for something to clear that isn't there. */}
+                  <p className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+                    {hasFilters ? "No products match your filters" : "No products to show just yet"}
+                  </p>
+                  <p className="mx-auto mt-1 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+                    {hasFilters
+                      ? "Try clearing a filter, or searching for something else."
+                      : "We're busy restocking the shelves. Check back shortly."}
+                  </p>
+                  {hasFilters && (
+                    <Link
+                      href="/products"
+                      className="mt-4 inline-block rounded-full bg-amber-600 px-5 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+                    >
+                      Clear filters
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-3.5 md:grid-cols-3 xl:grid-cols-4">
+                  {products.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

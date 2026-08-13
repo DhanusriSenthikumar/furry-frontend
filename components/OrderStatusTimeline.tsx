@@ -1,16 +1,12 @@
+import { orderStatus } from "@/lib/orders";
+import { formatDateTime } from "@/lib/dates";
 import type { StatusHistoryEntry } from "@/lib/types";
 
-const STATUS_LABEL: Record<string, string> = {
-  pending_payment: "Order placed",
-  paid: "Payment received",
-  processing: "Processing",
-  shipped: "Shipped",
-  delivered: "Delivered",
-  cancelled: "Cancelled",
-  payment_failed: "Payment failed",
-  refunded: "Refunded",
-};
-
+/**
+ * Wording comes from the shared status table rather than a local copy, so the
+ * timeline and the badge on the same page can never disagree. The timeline uses
+ * the `event` phrasing — a moment that happened, not a state the order is in.
+ */
 export default function OrderStatusTimeline({ history }: { history: StatusHistoryEntry[] }) {
   return (
     <ol className="flex flex-col gap-4">
@@ -26,10 +22,10 @@ export default function OrderStatusTimeline({ history }: { history: StatusHistor
           </div>
           <div className="pb-2">
             <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-              {STATUS_LABEL[entry.status] ?? entry.status}
+              {orderStatus(entry.status).event}
             </p>
             {entry.note && <p className="text-sm text-zinc-600 dark:text-zinc-400">{entry.note}</p>}
-            <p className="text-xs text-zinc-400 dark:text-zinc-500">{new Date(entry.at).toLocaleString()}</p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-500">{formatDateTime(entry.at)}</p>
           </div>
         </li>
       ))}
