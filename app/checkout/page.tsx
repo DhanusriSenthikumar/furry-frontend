@@ -10,6 +10,7 @@ import PriceTag from "@/components/PriceTag";
 import PaymentStep from "@/components/PaymentStep";
 import OrderTotals from "@/components/OrderTotals";
 import CouponInput from "@/components/CouponInput";
+import RewardsRedeemInput from "@/components/RewardsRedeemInput";
 import type { Address, Order, OrderQuote } from "@/lib/types";
 
 const FIELDS: { key: keyof FormState; label: string; required?: boolean }[] = [
@@ -48,6 +49,9 @@ export default function CheckoutPage() {
   // Totals always come from the server so the customer is charged what they saw.
   const [quote, setQuote] = useState<OrderQuote | null>(null);
   const [couponCode, setCouponCode] = useState<string | null>(null);
+  // Points the server confirmed it would take, which can be less than was asked
+  // for — the basket may have shrunk since the slider was set.
+  const [redeemPoints, setRedeemPoints] = useState(0);
   const [quoting, setQuoting] = useState(false);
 
   useEffect(() => {
@@ -80,7 +84,7 @@ export default function CheckoutPage() {
   }, [user]);
 
   const refreshQuote = useCallback(
-    async (code: string | null) => {
+    async (code: string | null, points: number) => {
       // An empty cart renders its own screen, so the stale quote is never shown.
       if (items.length === 0) return;
       setQuoting(true);
@@ -88,10 +92,13 @@ export default function CheckoutPage() {
         const next = await api.post<OrderQuote>("/orders/quote", {
           items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
           coupon_code: code,
+          redeem_points: points,
         });
         setQuote(next);
-        // The server is the authority on whether the code stuck.
+        // The server is the authority on whether the code stuck, and on how many
+        // points it was actually willing to take.
         setCouponCode(next.coupon_code);
+        setRedeemPoints(next.redeem_points);
       } catch {
         setQuote(null);
       } finally {
@@ -104,10 +111,10 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!user || order) return;
     // Totals are owned by the API; this re-syncs them whenever the cart changes.
-    // couponCode is passed as an argument rather than listed as a dependency so
-    // applying a code doesn't quote twice.
+    // The code and the points are passed as arguments rather than listed as
+    // dependencies so applying either doesn't quote twice.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    refreshQuote(couponCode);
+    refreshQuote(couponCode, redeemPoints);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, order, refreshQuote]);
 
@@ -152,6 +159,7 @@ export default function CheckoutPage() {
         items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
         shipping_address: form,
         coupon_code: couponCode,
+        redeem_points: redeemPoints,
       });
       await clear();
       setOrder(newOrder);
@@ -236,13 +244,24 @@ export default function CheckoutPage() {
             ))}
           </div>
 
-          <div className="border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <div className="flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <CouponInput
               appliedCode={couponCode}
               error={quote?.coupon_error ?? null}
               pending={quoting}
-              onApply={(code) => refreshQuote(code)}
-              onRemove={() => refreshQuote(null)}
+              onApply={(code) => refreshQuote(code, redeemPoints)}
+              onRemove={() => refreshQuote(null, redeemPoints)}
+            />
+
+            {/* Priced against the subtotal after any coupon, matching what the
+                server redeems against — otherwise the ceiling shown here and
+                the one it enforces would disagree. */}
+            <RewardsRedeemInput
+              subtotal={quote ? quote.subtotal - quote.discount : subtotal}
+              appliedPoints={redeemPoints}
+              pending={quoting}
+              onApply={(points) => refreshQuote(couponCode, points)}
+              onRemove={() => refreshQuote(couponCode, 0)}
             />
           </div>
 

@@ -139,9 +139,21 @@ export default async function Home() {
           </Link>
         </div>
         {products.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No products to show yet. Make sure the API server is running, MONGODB_URI is set, and the database is seeded.
-          </p>
+          /* Whatever the cause — an empty catalogue or an API that didn't
+             answer — a shopper can only do one thing about it, so the copy
+             offers that rather than describing the fault. */
+          <div className="rounded-2xl border border-dashed border-zinc-300 py-16 text-center dark:border-zinc-700">
+            <p className="text-base font-semibold text-zinc-900 dark:text-zinc-50">Nothing to show just yet</p>
+            <p className="mx-auto mt-1.5 max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
+              We&apos;re busy restocking the shelves. Check back shortly, or browse the full range.
+            </p>
+            <Link
+              href="/products"
+              className="mt-5 inline-block rounded-full bg-amber-600 px-6 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700"
+            >
+              Browse the shop
+            </Link>
+          </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
             {products.map((product) => (

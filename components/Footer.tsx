@@ -1,8 +1,28 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+/**
+ * The catalogue pages run as a locked full-height shell on desktop: their
+ * filter rail and card grid scroll independently and the document itself does
+ * not scroll at all. A footer sitting below that would put the page back over
+ * the viewport height and reintroduce the document scrollbar the shell exists
+ * to remove — so on those two routes it shows only at the widths where the page
+ * really does flow.
+ */
+const APP_SHELL_ROUTES = ["/products", "/plants"];
 
 export default function Footer() {
+  const pathname = usePathname();
+  const appShell = APP_SHELL_ROUTES.includes(pathname);
+
   return (
-    <footer className="border-t border-zinc-200 py-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+    <footer
+      className={`border-t border-zinc-200 py-8 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400 ${
+        appShell ? "lg:hidden" : ""
+      }`}
+    >
       <nav className="mb-3 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
         <Link href="/products" className="hover:text-amber-600">
           Pet supplies

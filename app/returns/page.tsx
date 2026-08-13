@@ -7,6 +7,11 @@ import { useAuth } from "@/context/AuthContext";
 import { api } from "@/lib/api";
 import PriceTag from "@/components/PriceTag";
 import ReturnStatusBadge from "@/components/ReturnStatusBadge";
+import PageHeader from "@/components/PageHeader";
+import EmptyState from "@/components/EmptyState";
+import ListSkeleton from "@/components/ListSkeleton";
+import { ReturnIcon } from "@/components/icons";
+import { formatDate } from "@/lib/dates";
 import type { ReturnRequest } from "@/lib/types";
 
 function ReturnsList() {
@@ -30,35 +35,37 @@ function ReturnsList() {
   }, [user]);
 
   if (loading || !user || returns === null) {
-    return <div className="px-4 py-16 text-center text-zinc-500 dark:text-zinc-400">Loading…</div>;
+    return <ListSkeleton rows={2} />;
   }
 
   if (returns.length === 0) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-4 py-24 text-center">
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">No returns</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          You can start one from any delivered order.
-        </p>
-        <Link
-          href="/orders"
-          className="rounded-full bg-amber-600 px-6 py-3 text-sm font-semibold text-white hover:bg-amber-700"
-        >
-          View your orders
-        </Link>
+      <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+        <PageHeader title="Returns" backHref="/account" />
+        <EmptyState
+          icon={<ReturnIcon className="h-6 w-6" />}
+          title="No returns"
+          body="If something isn't right, you can start a return from any delivered order and follow the refund here."
+          actionHref="/orders"
+          actionLabel="View your orders"
+        />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-      <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-50">Your returns</h1>
+    <div className="mx-auto w-full max-w-3xl px-4 py-12 sm:px-6">
+      <PageHeader
+        title="Returns"
+        subtitle={`${returns.length} return${returns.length === 1 ? "" : "s"} on your account.`}
+        backHref="/account"
+      />
 
-      <div className="mt-8 flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         {returns.map((ret) => (
           <div
             key={ret.id}
-            className={`rounded-xl border p-4 ${
+            className={`rounded-2xl border bg-white p-5 dark:bg-zinc-900/50 ${
               ret.id === highlight
                 ? "border-amber-400 dark:border-amber-900/60"
                 : "border-zinc-200 dark:border-zinc-800"
@@ -73,7 +80,7 @@ function ReturnsList() {
                   Order #{ret.order_ref}
                 </Link>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Requested {new Date(ret.created_at).toLocaleDateString()}
+                  Requested {formatDate(ret.created_at)}
                 </p>
               </div>
               <ReturnStatusBadge status={ret.status} />

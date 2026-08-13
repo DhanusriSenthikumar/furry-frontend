@@ -32,7 +32,7 @@ export default function ForgotPasswordPage() {
           If <strong>{email}</strong> is registered, a password reset link is on its way. The link expires in an hour.
         </p>
         <p className="text-xs text-zinc-500 dark:text-zinc-500">
-          Running locally without a mail server? The link is printed to the backend console.
+          Nothing after a few minutes? Check your spam folder, or try again.
         </p>
         <Link href="/login" className="text-sm font-semibold text-amber-700 hover:underline dark:text-amber-400">
           ← Back to log in

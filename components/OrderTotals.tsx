@@ -5,6 +5,9 @@ type Totals = {
   discount: number;
   shipping_fee: number;
   tax: number;
+  /** Points spent, in money. Optional so historic orders still render. */
+  rewards_discount?: number;
+  redeem_points?: number;
   total: number;
   coupon_code?: string | null;
 };
@@ -56,6 +59,21 @@ export default function OrderTotals({ totals }: { totals: Totals }) {
       />
 
       <Row label="Tax" value={<PriceTag price={totals.tax} />} />
+
+      {/* Sits below tax and shipping, which is exactly where the server applies
+          it — points are tender, not a price cut, so they come off the bill
+          last and never change what shipping or tax were assessed on. */}
+      {(totals.rewards_discount ?? 0) > 0 && (
+        <Row
+          label={
+            totals.redeem_points
+              ? `Rewards (${totals.redeem_points.toLocaleString("en-US")} points)`
+              : "Rewards"
+          }
+          value={<>−<PriceTag price={totals.rewards_discount ?? 0} /></>}
+          negative
+        />
+      )}
 
       <div className="mt-1 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800">
         <span className="font-semibold text-zinc-900 dark:text-zinc-50">Total</span>

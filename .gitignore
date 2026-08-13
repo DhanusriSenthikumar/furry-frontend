@@ -14,11 +14,13 @@
 /coverage
 
 # next.js
-/.next/
-/out/
+# Unanchored, so build output is ignored wherever it lands rather than only at
+# the repo root — a nested project directory generates its own .next.
+.next/
+out/
 
 # production
-/build
+build/
 
 # misc
 .DS_Store
@@ -32,6 +34,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+# ...but these hold no secrets — just the public API/site origins per environment
+!.env.example
+!.env.development
+!.env.production
 
 # vercel
 .vercel

@@ -89,7 +89,7 @@ export default function BackInStockButton({
         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
       ) : subscribed ? (
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          One email when it's back, then we'll stop. Tap again to cancel.
+          One email when it&apos;s back, then we&apos;ll stop. Tap again to cancel.
         </p>
       ) : (
         waiting > 0 && (

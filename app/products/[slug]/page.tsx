@@ -9,6 +9,7 @@ import ProductViewTracker from "@/components/ProductViewTracker";
 import QuestionsSection from "@/components/QuestionsSection";
 import RecentlyViewedSection from "@/components/RecentlyViewedSection";
 import ReviewsSection from "@/components/ReviewsSection";
+import SubscribeAndSave from "@/components/SubscribeAndSave";
 import { DropletIcon, LeafIcon, RulerIcon, StarIcon, SunIcon } from "@/components/icons";
 import {
   CARE_DETAIL,
@@ -234,6 +235,8 @@ export default async function ProductDetailPage({
           </div>
 
           {product.stock <= 0 && <BackInStockButton productId={product.id} accent={accent} />}
+
+          <SubscribeAndSave productId={product.id} inStock={product.stock > 0} accent={accent} />
         </div>
       </div>
 

@@ -36,6 +36,8 @@ export default function StoreSearchBar({
   scopeParam = "category_id",
   scopeAllLabel = "All products",
   activeScope = "",
+  scopeMode = "param",
+  onNavigate,
 }: {
   initialQuery: string;
   /** Which storefront the control belongs to — /products or /plants. */
@@ -50,10 +52,21 @@ export default function StoreSearchBar({
   scopeParam?: string;
   scopeAllLabel?: string;
   activeScope?: string;
+  /**
+   * How the scope dropdown behaves. `param` narrows the current results page by
+   * setting a query param on it — what a storefront header wants. `path` treats
+   * each scope value as a destination and only decides where submitting lands,
+   * which is what the global navbar needs: it is not sitting on a results page,
+   * so it has no params to preserve and nothing to re-filter.
+   */
+  scopeMode?: "param" | "path";
+  /** Fired after any navigation, so a host can dismiss itself. */
+  onNavigate?: () => void;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(initialQuery);
+  const [pathScope, setPathScope] = useState(activeScope);
   const [suggestions, setSuggestions] = useState<ProductSuggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
@@ -109,6 +122,25 @@ export default function StoreSearchBar({
     }
     const qs = next.toString();
     router.push(qs ? `${basePath}?${qs}` : basePath);
+    onNavigate?.();
+  }
+
+  function submitSearch() {
+    setOpen(false);
+    const term = query.trim();
+    if (scopeMode === "path") {
+      const target = pathScope || basePath;
+      router.push(term ? `${target}?q=${encodeURIComponent(term)}` : target);
+      onNavigate?.();
+      return;
+    }
+    updateParam("q", term);
+  }
+
+  function goToProduct(slug: string) {
+    setOpen(false);
+    router.push(`/products/${slug}`);
+    onNavigate?.();
   }
 
   // Only ever show results that match what's currently typed.
@@ -125,8 +157,7 @@ export default function StoreSearchBar({
       setHighlighted((i) => (i <= 0 ? visible.length - 1 : i - 1));
     } else if (e.key === "Enter" && highlighted >= 0) {
       e.preventDefault();
-      setOpen(false);
-      router.push(`/products/${visible[highlighted].slug}`);
+      goToProduct(visible[highlighted].slug);
     } else if (e.key === "Escape") {
       setOpen(false);
     }
@@ -143,10 +174,7 @@ export default function StoreSearchBar({
           <button
             type="button"
             onMouseEnter={() => setHighlighted(index)}
-            onClick={() => {
-              setOpen(false);
-              router.push(`/products/${suggestion.slug}`);
-            }}
+            onClick={() => goToProduct(suggestion.slug)}
             className={`flex w-full items-center gap-3 px-3 py-2 text-left transition-colors ${
               index === highlighted ? theme.highlight : ""
             }`}
@@ -192,15 +220,16 @@ export default function StoreSearchBar({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setOpen(false);
-            updateParam("q", query.trim());
+            submitSearch();
           }}
           className="flex items-stretch overflow-hidden rounded-[10px] border-[1.5px] border-zinc-900 bg-white dark:border-zinc-100 dark:bg-zinc-900"
         >
           {scopes && scopes.length > 0 && (
             <select
-              value={activeScope}
-              onChange={(e) => updateParam(scopeParam, e.target.value)}
+              value={scopeMode === "path" ? pathScope : activeScope}
+              onChange={(e) =>
+                scopeMode === "path" ? setPathScope(e.target.value) : updateParam(scopeParam, e.target.value)
+              }
               aria-label="Search within"
               className="hidden shrink-0 cursor-pointer border-0 bg-zinc-100 px-3 text-[13px] font-semibold text-zinc-600 outline-none dark:bg-zinc-800 dark:text-zinc-300 sm:block"
             >
@@ -234,8 +263,7 @@ export default function StoreSearchBar({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          setOpen(false);
-          updateParam("q", query.trim());
+          submitSearch();
         }}
       >
         <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />

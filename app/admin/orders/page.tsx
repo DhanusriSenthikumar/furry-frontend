@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import PriceTag from "@/components/PriceTag";
+import { orderStatus } from "@/lib/orders";
+import { formatDate } from "@/lib/dates";
 import type { Carrier, CarrierOption, Order, OrderStatus } from "@/lib/types";
 
 const STATUSES: OrderStatus[] = [
@@ -118,7 +120,7 @@ export default function AdminOrdersPage() {
                       Order #{order.id.slice(-8)}
                     </Link>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      {new Date(order.created_at).toLocaleDateString()} · {order.items.length} item(s)
+                      {formatDate(order.created_at)} · {order.items.length} item(s)
                       {order.refunded_amount > 0 && ` · $${order.refunded_amount.toFixed(2)} refunded`}
                     </p>
                   </div>
@@ -136,7 +138,7 @@ export default function AdminOrdersPage() {
                         // Keep the current value selectable so the dropdown can render it.
                         disabled={status !== order.status && status in VIA_OWN_FLOW}
                       >
-                        {status}
+                        {orderStatus(status).label}
                         {status !== order.status && VIA_OWN_FLOW[status] ? ` (${VIA_OWN_FLOW[status]})` : ""}
                       </option>
                     ))}

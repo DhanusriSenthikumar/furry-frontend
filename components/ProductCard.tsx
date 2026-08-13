@@ -41,7 +41,10 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article
-      className={`group relative flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 ${hoverAccent}`}
+      // `isolate` keeps the wishlist/cart z-10s scoped to this card. Without it
+      // they share the root stacking context with the sticky header and, being
+      // later in the DOM, scroll straight over it.
+      className={`group relative isolate flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900 ${hoverAccent}`}
     >
       <div className={`relative aspect-square w-full overflow-hidden bg-gradient-to-br ${imageBg}`}>
         <Image
